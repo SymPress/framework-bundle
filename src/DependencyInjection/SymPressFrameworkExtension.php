@@ -52,11 +52,6 @@ final class SymPressFrameworkExtension extends FrameworkExtension
         foreach (
             [
                 'console.command.cache_clear',
-                'console.command.cache_pool_clear',
-                'console.command.cache_pool_delete',
-                'console.command.cache_pool_invalidate_tags',
-                'console.command.cache_pool_list',
-                'console.command.cache_pool_prune',
                 'console.command.cache_warmup',
                 'console.command.config_debug',
                 'console.command.config_dump_reference',

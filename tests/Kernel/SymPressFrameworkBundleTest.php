@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace SymPress\Framework\Tests\Kernel;
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use SymPress\Framework\Cache\Command\CachePoolClearCommand;
 use SymPress\Framework\SymPressFrameworkBundle;
 use SymPress\Kernel\Bundle\BundleMetadata;
 use SymPress\Kernel\Bundle\BundleRegistry;
 use SymPress\Kernel\Kernel\AbstractKernel;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Console\Command\LazyCommand;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
@@ -76,6 +80,39 @@ final class SymPressFrameworkBundleTest extends TestCase
         $kernel->createRuntimeContainer($container, $registry, $loaded);
 
         self::assertTrue($container->has('http_kernel'));
+    }
+
+    // The kernel fingerprint covers config files, not loadFromExtension(), so a compiled class must not be reused.
+    #[RunInSeparateProcess]
+    public function testFrameworkSectionsOfComponentBundlesConfigureTheRuntimeContainer(): void
+    {
+        $projectDir = dirname(__DIR__, 2);
+        $kernel = $this->kernel($projectDir, true);
+        $container = $kernel->createContainer();
+        $registry = (new BundleRegistry())->add(new BundleMetadata(
+            'sympress/framework-bundle',
+            'library',
+            'framework-bundle',
+            $projectDir,
+            $projectDir . '/composer.json',
+            new SymPressFrameworkBundle(),
+        ));
+
+        $loaded = $kernel->configureContainer($container->builder(), $container, $registry);
+        $container->builder()->loadFromExtension('framework', [
+            'cache' => ['pools' => ['test.pool' => ['adapters' => ['cache.adapter.array'], 'public' => true]]],
+            'router' => ['resource' => dirname(__DIR__) . '/Fixtures/routes.php'],
+        ]);
+        $container->builder()->setAlias('test.command_loader', 'console.command_loader')->setPublic(true);
+        $kernel->createRuntimeContainer($container, $registry, $loaded);
+
+        self::assertInstanceOf(ArrayAdapter::class, $container->get('test.pool'));
+        self::assertSame('/home', $container->get('router')->getRouteCollection()->get('home')?->getPath());
+        // Component bundles key their process-wide caches on it, but the dumper only sets it for split containers.
+        self::assertSame($container->getParameter('kernel.container_class'), $container->getParameter('container.build_id'));
+        // SymPress ships its own pool commands; Symfony's must not replace them through CacheBundle.
+        $command = $container->get('test.command_loader')->get('cache:pool:clear');
+        self::assertInstanceOf(CachePoolClearCommand::class, $command instanceof LazyCommand ? $command->getCommand() : $command);
     }
 
     public function testMissingAndShortSecretsUseRequestCacheOnExistingKernelAndStrongValuesPersist(): void

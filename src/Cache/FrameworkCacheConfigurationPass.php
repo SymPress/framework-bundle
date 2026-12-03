@@ -50,6 +50,12 @@ final class FrameworkCacheConfigurationPass implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
+        // SymPress ships its own pool commands. Symfony 8.2 registers its own through CacheBundle's extension,
+        // so they can only be removed once all extensions are merged.
+        foreach (['clear', 'delete', 'invalidate_tags', 'list', 'prune'] as $command) {
+            $container->removeDefinition('console.command.cache_pool_' . $command);
+        }
+
         $config = $this->normalizedConfig($container);
 
         $container->setParameter('cache.prefix.seed', $config['prefix_seed']);

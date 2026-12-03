@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.15 — 2026-12-03
+
+- Support the `framework.*` sections that Symfony 8.2 forwards to component bundles, such as `framework.router`, `framework.cache` or `framework.serializer`. The component bundles FrameworkBundle requires are now registered with their extensions; before, such a section broke the container build. This lifts the limit noted for 1.0.14.
+- Keep the SymPress `cache:pool:*` commands when Symfony registers its own through CacheBundle.
+- Provide the `container.build_id` parameter that Symfony 8.2 components read at runtime.
+
 ## 1.0.14 — 2026-12-03
 
 - Restore the cache pool compiler passes on Symfony 8.2, which moved them from FrameworkBundle into CacheBundle. Without them pools were left unconfigured and the runtime container failed to compile or clear its pools.

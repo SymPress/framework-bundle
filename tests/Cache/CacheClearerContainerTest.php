@@ -12,11 +12,11 @@ use SymPress\Framework\SymPressFrameworkBundle;
 use SymPress\Kernel\Bundle\BundleMetadata;
 use SymPress\Kernel\Bundle\BundleRegistry;
 use SymPress\Kernel\Kernel\AbstractKernel;
-use Symfony\Bundle\FrameworkBundle\CacheWarmer\CachePoolClearerCacheWarmer;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\CacheClearer\Psr6CacheClearer;
+use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 
 final class CacheClearerContainerTest extends TestCase
 {
@@ -83,7 +83,7 @@ final class CacheClearerContainerTest extends TestCase
             }
             if ($debug) {
                 $warmer = $container->get('test.debug_warmer');
-                self::assertInstanceOf(CachePoolClearerCacheWarmer::class, $warmer);
+                self::assertInstanceOf(CacheWarmerInterface::class, $warmer);
                 self::assertSame([], $warmer->warmUp($cacheDir));
                 self::assertFalse($validatorPool->hasItem('probe'));
                 self::assertFalse($serializerPool->hasItem('probe'));

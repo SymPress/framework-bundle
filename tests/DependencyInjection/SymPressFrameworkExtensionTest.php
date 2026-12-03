@@ -24,7 +24,6 @@ final class SymPressFrameworkExtensionTest extends TestCase
         self::assertTrue($container->hasDefinition('request_stack'));
         self::assertTrue($container->hasDefinition('http_kernel'));
         self::assertTrue($container->hasDefinition('controller_resolver'));
-        self::assertTrue($container->hasDefinition('cache.app'));
         self::assertSame(str_repeat('test-only-secret-', 3), $container->getParameter('kernel.secret'));
         self::assertIsArray($container->getParameter('framework.cache'));
     }

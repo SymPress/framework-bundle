@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.14 — 2026-12-03
+
+- Restore the cache pool compiler passes on Symfony 8.2, which moved them from FrameworkBundle into CacheBundle. Without them pools were left unconfigured and the runtime container failed to compile or clear its pools.
+- Known limit on Symfony 8.2: sections that Symfony now forwards to component bundles, such as `framework.router` and `framework.cache`, are not supported yet when set through the `framework` extension. Stay on Symfony 8.1 if a project uses them; the `framework.cache` container parameter keeps working.
+
 ## 1.0.13 — 2026-11-28
 
 - Update the locked Symfony components to 8.1.12 for the November 25 security advisories.

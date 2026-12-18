@@ -27,12 +27,12 @@ final class SymfonySecurityCompatibilityTest extends TestCase
     /** @return iterable<string, array{string, string, string}> */
     public static function dependencyBoundaries(): iterable
     {
-        foreach (['expression-language', 'framework-bundle', 'http-kernel', 'routing'] as $component) {
-            yield $component . ' November 25 security boundary' => ['symfony/' . $component, '8.1.11', '8.1.12'];
+        foreach (['cache', 'error-handler', 'expression-language', 'http-kernel', 'routing'] as $component) {
+            yield $component . ' 8.1 security boundary' => ['symfony/' . $component, '8.1.14', '8.1.15'];
+            yield $component . ' 8.2 security boundary' => ['symfony/' . $component, '8.2.1', '8.2.2'];
         }
 
-        yield 'expression initial incomplete fix' => ['symfony/expression-language', '8.1.6', '8.1.12'];
-        yield 'expression last affected patch' => ['symfony/expression-language', '8.1.8', '8.1.12'];
+        yield 'framework redirect' => ['symfony/framework-bundle', '8.1.14', '8.1.15'];
         yield 'yaml inline lexer' => ['symfony/yaml', '8.1.10', '8.1.11'];
         yield 'kernel security boundary' => ['sympress/kernel', '1.1.13', '1.1.14'];
     }

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.16 — 2026-12-18
+
+- Update affected Symfony components in the lock file to 8.1.15. Require patched cache, error handling, routing, expression and HTTP components.
+
 ## 1.0.15 — 2026-12-03
 
 - Support the `framework.*` sections that Symfony 8.2 forwards to component bundles, such as `framework.router`, `framework.cache` or `framework.serializer`. The component bundles FrameworkBundle requires are now registered with their extensions; before, such a section broke the container build. This lifts the limit noted for 1.0.14.

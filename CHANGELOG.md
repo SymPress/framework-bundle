@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.18 — 2026-12-23
+
+- Send `wp_cache_set_multiple()`, `wp_cache_add_multiple()` and `wp_cache_delete_multiple()` to Redis as one pipeline instead of one request per key (phpredis and Relay).
+- Keep the request-local cache on `switch_to_blog()`. Its keys carry the site ID, so emptying it only caused repeated reads of the same values.
+
 ## 1.0.17 — 2026-12-23
 
 - Leave the object cache to WordPress when no persistent backend is available: no driver, `array`, `null`, a missing secret or an unreachable server. The drop-in told WordPress that an external cache was in use, so transients and the cron lock disappeared after every request, and WP-Cron started over HTTP stopped before running its events.

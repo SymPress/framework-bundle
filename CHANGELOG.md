@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.19 — 2026-12-23
+
+- `cache:clear` recreates the cache and build directories with mode 0700. With a group-writable umask such as 002 the kernel refused them afterwards.
+
 ## 1.0.18 — 2026-12-23
 
 - Send `wp_cache_set_multiple()`, `wp_cache_add_multiple()` and `wp_cache_delete_multiple()` to Redis as one pipeline instead of one request per key (phpredis and Relay).

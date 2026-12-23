@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.17 — 2026-12-23
+
+- Leave the object cache to WordPress when no persistent backend is available: no driver, `array`, `null`, a missing secret or an unreachable server. The drop-in told WordPress that an external cache was in use, so transients and the cron lock disappeared after every request, and WP-Cron started over HTTP stopped before running its events.
+
 ## 1.0.16 — 2026-12-18
 
 - Update affected Symfony components in the lock file to 8.1.15. Require patched cache, error handling, routing, expression and HTTP components.

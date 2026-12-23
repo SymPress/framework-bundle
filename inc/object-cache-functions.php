@@ -5,9 +5,15 @@ declare(strict_types=1);
 use SymPress\Framework\ObjectCache\ObjectCacheDropIn;
 use SymPress\Framework\ObjectCache\ObjectCacheProxy;
 
-function sympress_object_cache(): ObjectCacheProxy
-{
-    return ObjectCacheDropIn::proxy();
+if (!ObjectCacheDropIn::boot()) {
+    return;
+}
+
+if (!function_exists('sympress_object_cache')) {
+    function sympress_object_cache(): ObjectCacheProxy
+    {
+        return ObjectCacheDropIn::proxy();
+    }
 }
 
 if (!function_exists('wp_cache_add')) {
@@ -97,7 +103,8 @@ if (!function_exists('wp_cache_incr')) {
 if (!function_exists('wp_cache_init')) {
     function wp_cache_init(): void
     {
-        ObjectCacheDropIn::init();
+        // boot() has connected the backend already.
+        ObjectCacheDropIn::proxy();
     }
 }
 

@@ -6,14 +6,36 @@ namespace SymPress\Framework\ObjectCache;
 
 final class ObjectCacheDropIn
 {
+    /**
+     * Without a persistent backend WordPress must keep its own cache: only then does it store
+     * transients and the cron lock in the database instead of losing them after the request.
+     */
+    public static function boot(): bool
+    {
+        $config = (new CacheConfigFactory())->create();
+        $backend = (new CacheAdapterFactory())->createPersistent($config);
+
+        if ($backend instanceof ObjectCacheAdapter && $backend->isRequestLocal()) {
+            return false;
+        }
+
+        self::start($config, $backend);
+
+        return true;
+    }
+
     public static function init(): ObjectCacheProxy
     {
         $config = (new CacheConfigFactory())->create();
-        $factory = new CacheAdapterFactory();
 
+        return self::start($config, (new CacheAdapterFactory())->createPersistent($config));
+    }
+
+    private static function start(CacheConfig $config, ObjectCacheBackendInterface $backend): ObjectCacheProxy
+    {
         $proxy = new ObjectCacheProxy(
-            $factory->createRuntime(),
-            $factory->createPersistent($config),
+            (new CacheAdapterFactory())->createRuntime(),
+            $backend,
             self::keyGenerator(),
             $config->inMemory,
         );

@@ -6,6 +6,8 @@ namespace SymPress\Framework\ObjectCache;
 
 use Psr\Cache\CacheItemInterface;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\NullAdapter;
 use Symfony\Component\Cache\PruneableInterface;
 
 final class ObjectCacheAdapter implements ObjectCacheBackendInterface
@@ -16,6 +18,11 @@ final class ObjectCacheAdapter implements ObjectCacheBackendInterface
     public function __construct(
         private readonly AdapterInterface $pool,
     ) {
+    }
+
+    public function isRequestLocal(): bool
+    {
+        return $this->pool instanceof ArrayAdapter || $this->pool instanceof NullAdapter;
     }
 
     public function add(string $key, mixed $data, int $expire = 0): bool

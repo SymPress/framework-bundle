@@ -137,7 +137,9 @@ PHP,
             $code = sprintf(
                 <<<'PHP'
 define('SYMPRESS_PROJECT_DIR', %s);
-define('SYMPRESS_CACHE_DRIVER', 'array');
+define('SYMPRESS_CACHE_DRIVER', 'filesystem');
+define('SYMPRESS_CACHE_DRIVER_ARGS', %s);
+define('APP_SECRET', str_repeat('s', 32));
 require %s;
 if (!function_exists('wp_cache_init')) {
     exit(1);
@@ -146,6 +148,7 @@ wp_cache_init();
 exit(isset($GLOBALS['wp_object_cache']) ? 0 : 2);
 PHP,
                 var_export($rootDir, true),
+                var_export(json_encode(['directory' => $contentDir . '-cache']), true),
                 var_export($contentDir . '/object-cache.php', true),
             );
 
@@ -158,6 +161,8 @@ PHP,
             if (is_dir($contentDir)) {
                 rmdir($contentDir);
             }
+
+            $this->removePath($contentDir . '-cache');
         }
     }
 
@@ -190,7 +195,9 @@ PHP,
                 <<<'PHP'
 define('WP_CONTENT_DIR', %s);
 define('SYMPRESS_PROJECT_DIR', %s);
-define('SYMPRESS_CACHE_DRIVER', 'array');
+define('SYMPRESS_CACHE_DRIVER', 'filesystem');
+define('SYMPRESS_CACHE_DRIVER_ARGS', %s);
+define('APP_SECRET', str_repeat('s', 32));
 require %s;
 if (!function_exists('wp_cache_init')) {
     exit(1);
@@ -200,6 +207,7 @@ exit(isset($GLOBALS['wp_object_cache']) ? 0 : 2);
 PHP,
                 var_export($contentDir, true),
                 var_export($identity, true),
+                var_export(json_encode(['directory' => $projectDir . '/cache']), true),
                 var_export($contentDir . '/object-cache.php', true),
             );
 

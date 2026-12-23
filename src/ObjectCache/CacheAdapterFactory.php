@@ -198,7 +198,7 @@ final class CacheAdapterFactory
     private function reportBackendFailure(CacheConfig $config, \Throwable $exception): void
     {
         $message = sprintf(
-            'SymPress object cache backend "%s" could not be initialized: %s. Falling back to request-local array cache.',
+            'SymPress object cache backend "%s" could not be initialized: %s. Falling back to a request-local cache.',
             $config->driver,
             $exception::class,
         );

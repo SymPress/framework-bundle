@@ -57,12 +57,13 @@ final class CacheClearCommand extends Command
         ));
 
         foreach ($directories as $directory) {
-            $this->filesystem->mkdir($directory);
+            $this->filesystem->mkdir($directory, 0700);
             $this->cacheClearer?->clear($directory);
         }
 
         $this->filesystem->remove($directories);
-        $this->filesystem->mkdir($directories);
+        // The kernel refuses cache directories that other users can write to, e.g. with umask 002.
+        $this->filesystem->mkdir($directories, 0700);
 
         if (!$input->getOption('no-warmup') && $this->cacheWarmer instanceof CacheWarmerAggregate) {
             if (!$input->getOption('no-optional-warmers')) {

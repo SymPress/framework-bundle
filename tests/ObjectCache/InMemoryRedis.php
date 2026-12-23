@@ -14,8 +14,39 @@ final class InMemoryRedis
 
     public int $reads = 0;
 
-    public function set(string $key, string $value, mixed ...$arguments): bool
+    public int $writeTrips = 0;
+
+    private ?InMemoryRedis $pipelined = null;
+
+    /** @var list<mixed> */
+    private array $replies = [];
+
+    public function pipeline(): self
     {
+        $pipeline = new self();
+        $pipeline->pipelined = $this;
+
+        return $pipeline;
+    }
+
+    /** @return list<mixed> */
+    public function exec(): array
+    {
+        if ($this->pipelined !== null) {
+            // The commands of a pipeline share one round trip.
+            $this->pipelined->writeTrips -= count($this->replies) - 1;
+        }
+
+        return $this->replies;
+    }
+
+    public function set(string $key, string $value, mixed ...$arguments): self|bool
+    {
+        if ($this->pipelined !== null) {
+            return $this->queue($this->pipelined->set($key, $value, ...$arguments));
+        }
+
+        $this->writeTrips++;
         $options = is_array($arguments[0] ?? null) ? $arguments[0] : $arguments;
         $normalized = array_map('strtolower', array_map('strval', $options));
 
@@ -32,8 +63,13 @@ final class InMemoryRedis
         return true;
     }
 
-    public function setex(string $key, int $ttl, string $value): bool
+    public function setex(string $key, int $ttl, string $value): self|bool
     {
+        if ($this->pipelined !== null) {
+            return $this->queue($this->pipelined->setex($key, $ttl, $value));
+        }
+
+        $this->writeTrips++;
         $this->values[$key] = $value;
 
         return true;
@@ -60,8 +96,13 @@ final class InMemoryRedis
     /**
      * @param string|array<int, string> $keys
      */
-    public function del(string|array $keys): int
+    public function del(string|array $keys): self|int
     {
+        if ($this->pipelined !== null) {
+            return $this->queue($this->pipelined->del($keys));
+        }
+
+        $this->writeTrips++;
         $count = 0;
 
         foreach ((array) $keys as $key) {
@@ -96,6 +137,13 @@ final class InMemoryRedis
      */
     public function unlink(array $keys): int
     {
-        return $this->del($keys);
+        return (int) $this->del($keys);
+    }
+
+    private function queue(mixed $reply): self
+    {
+        $this->replies[] = $reply;
+
+        return $this;
     }
 }

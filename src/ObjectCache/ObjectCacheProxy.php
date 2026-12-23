@@ -371,8 +371,7 @@ final class ObjectCacheProxy
 
     public function switch_to_blog(int|string $blogId): bool
     {
-        $this->cache = [];
-
+        // Cached keys carry the site ID, so entries of other sites stay valid.
         return $this->keyGenerator->switchToBlog((int) $blogId);
     }
 

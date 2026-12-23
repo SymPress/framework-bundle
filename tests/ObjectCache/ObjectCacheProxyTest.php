@@ -76,6 +76,25 @@ final class ObjectCacheProxyTest extends TestCase
         self::assertSame('value', $cache->get('persistent', 'posts'));
     }
 
+    public function testSwitchingSitesKeepsTheRequestCacheOfEachSite(): void
+    {
+        $cache = $this->proxy();
+        $cache->add_global_groups(['users']);
+        $cache->set('1', 'main', 'posts');
+        $cache->set('1', 'user', 'users');
+
+        $cache->switch_to_blog(2);
+        self::assertFalse($cache->get('1', 'posts'));
+        self::assertSame('user', $cache->get('1', 'users'));
+        $cache->set('1', 'second', 'posts');
+
+        $cache->switch_to_blog(1);
+        self::assertCount(3, $cache->cache);
+        self::assertSame('main', $cache->get('1', 'posts'));
+        $cache->switch_to_blog(2);
+        self::assertSame('second', $cache->get('1', 'posts'));
+    }
+
     public function testMultipleOperationsUseBatchAdapterMethods(): void
     {
         $adapter = new class () extends ArrayAdapter {

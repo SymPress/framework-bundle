@@ -133,6 +133,27 @@ final class NativeObjectCacheAdapterTest extends TestCase
         self::assertFalse($found);
     }
 
+    public function testRedisBatchesNeedOneRoundTripAndReportEachKey(): void
+    {
+        $redis = new InMemoryRedis();
+        $backend = new NativeRedisObjectCacheAdapter($redis, 'test');
+        self::assertTrue($backend->set('a', 'old'));
+
+        $redis->writeTrips = 0;
+        self::assertSame(['a' => false, 'b' => true], $backend->addMultiple(['a' => 'new', 'b' => 'added'], 60));
+        self::assertSame(1, $redis->writeTrips);
+
+        $redis->writeTrips = 0;
+        self::assertSame(['a' => true, 'c' => true], $backend->setMultiple(['a' => 'set', 'c' => 'set']));
+        self::assertSame(1, $redis->writeTrips);
+        self::assertSame(['a' => 'set', 'b' => 'added', 'c' => 'set'], $backend->getMultiple(['a', 'b', 'c']));
+
+        $redis->writeTrips = 0;
+        self::assertSame(['a' => true, 'missing' => false], $backend->deleteMultiple(['a', 'missing']));
+        self::assertSame(1, $redis->writeTrips);
+        self::assertSame([], $backend->setMultiple([]));
+    }
+
     public function testMemcachedBackendUsesNativeAtomicCountersAndVersionedGroupFlush(): void
     {
         $memcached = new class () {

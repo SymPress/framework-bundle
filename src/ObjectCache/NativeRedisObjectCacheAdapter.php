@@ -32,6 +32,15 @@ final class NativeRedisObjectCacheAdapter implements ObjectCacheBackendInterface
 
     public function addMultiple(array $data, int $expire = 0): array
     {
+        if ($this->supportsPipeline()) {
+            $options = $expire > 0 ? ['nx', 'ex' => $expire] : ['nx'];
+
+            return array_map($this->isOk(...), $this->pipeline('set', array_map(
+                fn (mixed $value): array => [$this->codec->encode($value), $options],
+                $data,
+            )));
+        }
+
         $result = [];
 
         foreach ($data as $key => $value) {
@@ -59,6 +68,13 @@ final class NativeRedisObjectCacheAdapter implements ObjectCacheBackendInterface
 
     public function setMultiple(array $data, int $expire = 0): array
     {
+        if ($this->supportsPipeline()) {
+            return array_map($this->isOk(...), $this->pipeline($expire > 0 ? 'setex' : 'set', array_map(
+                fn (mixed $value): array => $expire > 0 ? [$expire, $this->codec->encode($value)] : [$this->codec->encode($value)],
+                $data,
+            )));
+        }
+
         $result = [];
 
         foreach ($data as $key => $value) {
@@ -185,6 +201,10 @@ final class NativeRedisObjectCacheAdapter implements ObjectCacheBackendInterface
 
     public function deleteMultiple(array $keys): array
     {
+        if ($this->supportsPipeline()) {
+            return array_map(static fn (mixed $reply): bool => (int) $reply > 0, $this->pipeline('del', array_fill_keys($keys, [])));
+        }
+
         $result = [];
 
         foreach ($keys as $key) {
@@ -209,7 +229,7 @@ final class NativeRedisObjectCacheAdapter implements ObjectCacheBackendInterface
     public function purge(): bool
     {
         // shortcut: phpredis/Relay SCAN signature only; Predis and cluster clients keep relying on eviction.
-        if (!method_exists($this->redis, 'scan') || $this->redis instanceof \RedisArray || str_contains($this->redis::class, 'Cluster') || str_starts_with($this->redis::class, 'Predis\\')) {
+        if (!method_exists($this->redis, 'scan') || $this->isDistributedOrPredis()) {
             return true;
         }
 
@@ -246,6 +266,61 @@ final class NativeRedisObjectCacheAdapter implements ObjectCacheBackendInterface
     public function cacheMisses(): int
     {
         return $this->cacheMisses;
+    }
+
+    /**
+     * Sends one command per key in a single round trip. A failure answers false for every key.
+     *
+     * @param array<int|string, list<mixed>> $arguments command arguments after the key, by key
+     * @return array<int|string, mixed> replies by key
+     */
+    private function pipeline(string $command, array $arguments): array
+    {
+        $keys = array_keys($arguments);
+        // Reads the namespace versions, which a started pipeline would only queue.
+        $rawKeys = array_map(fn (int|string $key): string => $this->rawKey((string) $key), $keys);
+
+        try {
+            $pipeline = $this->redis->pipeline();
+
+            foreach ($keys as $index => $key) {
+                $pipeline->{$command}($rawKeys[$index], ...$arguments[$key]);
+            }
+
+            $replies = $pipeline->exec();
+        } catch (\Throwable) {
+            $this->discardPipeline();
+            $replies = false;
+        }
+
+        if (!is_array($replies) || count($replies) !== count($keys)) {
+            return array_fill_keys($keys, false);
+        }
+
+        return array_combine($keys, $replies);
+    }
+
+    /** phpredis queues every later command while a pipeline is open. */
+    private function discardPipeline(): void
+    {
+        try {
+            $this->redis->discard();
+        } catch (\Throwable) {
+            // The connection is gone, and the pipeline with it.
+        }
+    }
+
+    // shortcut: phpredis/Relay only, like purge(); Predis and cluster clients send one request per key.
+    private function supportsPipeline(): bool
+    {
+        return method_exists($this->redis, 'pipeline') && !$this->isDistributedOrPredis();
+    }
+
+    private function isDistributedOrPredis(): bool
+    {
+        return $this->redis instanceof \RedisArray
+            || str_contains($this->redis::class, 'Cluster')
+            || str_starts_with($this->redis::class, 'Predis\\');
     }
 
     /**

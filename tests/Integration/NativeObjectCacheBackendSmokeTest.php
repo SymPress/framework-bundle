@@ -42,6 +42,12 @@ final class NativeObjectCacheBackendSmokeTest extends TestCase
         self::assertTrue($cache->clear());
         self::assertFalse($cache->get('count'));
 
+        self::assertSame(['a' => true, 'b' => true], $cache->setMultiple(['a' => 1, 'b' => 'two'], 60));
+        self::assertSame(['a' => false, 'c' => true], $cache->addMultiple(['a' => 9, 'c' => 3]));
+        self::assertSame(['a' => 1, 'b' => 'two', 'c' => 3], $cache->getMultiple(['a', 'b', 'c']));
+        self::assertSame(['a' => true, 'missing' => false], $cache->deleteMultiple(['a', 'missing']));
+        self::assertTrue($cache->clear());
+
         self::assertTrue($cache->purge());
         self::assertSame([], array_values(array_filter(
             (array) $redis->keys($prefix . ':*'),
